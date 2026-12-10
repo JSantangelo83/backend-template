@@ -1,0 +1,11 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { AppConfig } from './configuration.js';
+
+@Injectable()
+export class AppConfigService {
+  constructor(private config: ConfigService<AppConfig, true>) {}
+
+  get server() { return this.config.getOrThrow('server', { infer: true }); }
+  get db()     { return this.config.getOrThrow('db', { infer: true }); }
+}
