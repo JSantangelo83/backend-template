@@ -3,6 +3,10 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['dev', 'test', 'production']).default('dev'),
   PORT: z.coerce.number().int().positive().default(3000),
+  DB_HOST: z.string().min(1),
+  DB_PORT: z.coerce.number().int().positive().default(5432),
+  DB_USER: z.string().min(1),
+  DB_PASSWORD: z.string(),
   DB_NAME: z.string().min(1),
 });
 
@@ -22,6 +26,10 @@ export const configuration = () => {
       port: env.PORT,
     },
     db: {
+      host: env.DB_HOST,
+      port: env.DB_PORT,
+      user: env.DB_USER,
+      password: env.DB_PASSWORD,
       name: env.DB_NAME,
     },
   };

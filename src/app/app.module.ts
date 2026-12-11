@@ -5,9 +5,11 @@ import { ZodValidationPipe } from '../shared/zod/zod-validation.pipe.js';
 import { UsersModule } from '../users/users.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { DatabaseModule } from '../integrations/databases/typeorm/typeorm.module.js';
+import { TypeormAdaptersModule } from './typeorm-adapters.module.js';
 
 @Module({
-  imports: [AppConfigModule, UsersModule],
+  imports: [AppConfigModule, UsersModule, DatabaseModule, TypeormAdaptersModule],
   controllers: [AppController],
   providers: [
     AppService,

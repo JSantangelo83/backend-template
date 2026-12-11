@@ -1,9 +1,20 @@
-export interface User {
-    id: string;
-    name: string;
-    email: string;
-    password: string;
-}
+import z from "zod";
 
-export type CreateUserInput = Omit<User, 'id'>;
-export type UpdateUserInput = Partial<CreateUserInput>; 
+export const userSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(255),
+  email: z.email(),
+  passwordHash: z.string(),
+});
+
+export const createUserSchema = userSchema
+  .pick({ name: true, email: true })
+  .extend({ password: z.string().min(8).max(72) });
+
+export const updateUserSchema = userSchema
+  .pick({ name: true, email: true })
+  .partial();
+
+export type User = z.infer<typeof userSchema>;
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
