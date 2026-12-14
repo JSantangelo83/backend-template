@@ -5,7 +5,7 @@ import { hashPassword } from '../shared/crypto/password.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private usersRepository: UsersRepository) { }
+  constructor(private usersRepository: UsersRepository) {}
 
   async create(input: CreateUserInput) {
     const { password, ...rest } = input;

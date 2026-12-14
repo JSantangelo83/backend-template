@@ -13,4 +13,4 @@ import { AppConfigService } from './config.service.js';
   providers: [AppConfigService],
   exports: [AppConfigService],
 })
-export class AppConfigModule { }
+export class AppConfigModule {}

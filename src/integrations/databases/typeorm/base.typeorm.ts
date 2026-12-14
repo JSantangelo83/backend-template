@@ -1,7 +1,14 @@
-import type { DeepPartial, FindOptionsWhere, ObjectLiteral, Repository } from 'typeorm';
+import type {
+  DeepPartial,
+  FindOptionsWhere,
+  ObjectLiteral,
+  Repository,
+} from 'typeorm';
 import type { BaseRepository } from '../../../shared/base.repository.js';
 
-export abstract class BaseTypeorm<T extends ObjectLiteral & { id: string }> implements BaseRepository<T> {
+export abstract class BaseTypeorm<
+  T extends ObjectLiteral & { id: string },
+> implements BaseRepository<T> {
   constructor(protected readonly repo: Repository<T>) {}
 
   create(data: Omit<T, 'id'>) {
@@ -17,7 +24,10 @@ export abstract class BaseTypeorm<T extends ObjectLiteral & { id: string }> impl
   }
 
   async update(id: string, changes: Partial<Omit<T, 'id'>>) {
-    const entity = await this.repo.preload({ id, ...changes } as DeepPartial<T>);
+    const entity = await this.repo.preload({
+      id,
+      ...changes,
+    } as DeepPartial<T>);
     return entity ? this.repo.save(entity) : null;
   }
 

@@ -12,7 +12,11 @@ describe('UsersController', () => {
   let controller: UsersController;
   let dataSource: DataSource;
 
-  const newUser = { name: 'Ana', email: 'ana@example.com', password: 'supersecret123' };
+  const newUser = {
+    name: 'Ana',
+    email: 'ana@example.com',
+    password: 'supersecret123',
+  };
 
   beforeAll(async () => {
     module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -42,8 +46,12 @@ describe('UsersController', () => {
       const user = await controller.create(newUser);
 
       expect(user.passwordHash).not.toBe(newUser.password);
-      expect(await verifyPassword(newUser.password, user.passwordHash)).toBe(true);
-      expect(await verifyPassword('wrong-password', user.passwordHash)).toBe(false);
+      expect(await verifyPassword(newUser.password, user.passwordHash)).toBe(
+        true,
+      );
+      expect(await verifyPassword('wrong-password', user.passwordHash)).toBe(
+        false,
+      );
     });
   });
 
@@ -68,7 +76,9 @@ describe('UsersController', () => {
     });
 
     it('throws when the user does not exist', async () => {
-      await expect(controller.findOne({ id: randomUUID() })).rejects.toThrow(NotFoundException);
+      await expect(controller.findOne({ id: randomUUID() })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -76,14 +86,19 @@ describe('UsersController', () => {
     it('updates the user', async () => {
       const created = await controller.create(newUser);
 
-      const updated = await controller.update({ id: created.id }, { name: 'Ana María' });
+      const updated = await controller.update(
+        { id: created.id },
+        { name: 'Ana María' },
+      );
 
       expect(updated.name).toBe('Ana María');
       expect(updated.email).toBe(newUser.email);
     });
 
     it('throws when the user does not exist', async () => {
-      await expect(controller.update({ id: randomUUID() }, { name: 'x' })).rejects.toThrow(NotFoundException);
+      await expect(
+        controller.update({ id: randomUUID() }, { name: 'x' }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -93,11 +108,15 @@ describe('UsersController', () => {
 
       await controller.remove({ id: created.id });
 
-      await expect(controller.findOne({ id: created.id })).rejects.toThrow(NotFoundException);
+      await expect(controller.findOne({ id: created.id })).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('throws when the user does not exist', async () => {
-      await expect(controller.remove({ id: randomUUID() })).rejects.toThrow(NotFoundException);
+      await expect(controller.remove({ id: randomUUID() })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

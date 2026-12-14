@@ -8,12 +8,17 @@ const envSchema = z.object({
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string(),
   DB_NAME: z.string().min(1),
+  API_PREFIX: z.string().min(1).default('api'),
+  SWAGGER_ENABLED: z.stringbool().default(false),
+  SWAGGER_PATH: z.string().default('docs'),
 });
 
 function validateEnv() {
   const result = envSchema.safeParse(process.env);
   if (!result.success) {
-    throw new Error(`Invalid environment variables:\n${z.prettifyError(result.error)}`);
+    throw new Error(
+      `Invalid environment variables:\n${z.prettifyError(result.error)}`,
+    );
   }
   return result.data;
 }
@@ -24,6 +29,11 @@ export const configuration = () => {
   return {
     server: {
       port: env.PORT,
+      apiPrefix: env.API_PREFIX,
+    },
+    swagger: {
+      enabled: env.SWAGGER_ENABLED,
+      path: env.SWAGGER_PATH,
     },
     db: {
       host: env.DB_HOST,
