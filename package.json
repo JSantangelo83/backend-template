@@ -22,7 +22,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "migration:generate": "nest build && typeorm migration:generate -d dist/cli/typeorm/data-source.js src/database/typeorm/migrations/$npm_config_name",
     "migration:run": "nest build && typeorm migration:run -d dist/cli/typeorm/data-source.js",
-    "migration:revert": "nest build && typeorm migration:revert -d dist/cli/typeorm/data-source.js"
+    "migration:revert": "nest build && typeorm migration:revert -d dist/cli/typeorm/data-sourhce.js",
+    "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js"
   },
   "dependencies": {
     "@nestjs/axios": "^12.0.2",
@@ -39,6 +40,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^1.1.4",
+    "typeorm-extension": "^4.8.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

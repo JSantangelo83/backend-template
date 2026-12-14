@@ -10,7 +10,9 @@ const envSchema = z.object({
   DB_NAME: z.string().min(1),
   API_PREFIX: z.string().min(1).default('api'),
   SWAGGER_ENABLED: z.stringbool().default(false),
-  SWAGGER_PATH: z.string().default('docs'),
+  SWAGGER_PATH: z.string().min(1).default('docs'),
+  ADMIN_NAME: z.string().min(1).default('admin'),
+  ADMIN_PASSWORD: z.string().min(1),
 });
 
 function validateEnv() {
@@ -30,6 +32,10 @@ export const configuration = () => {
     server: {
       port: env.PORT,
       apiPrefix: env.API_PREFIX,
+    },
+    admin: {
+      name: env.ADMIN_NAME,
+      password: env.ADMIN_PASSWORD,
     },
     swagger: {
       enabled: env.SWAGGER_ENABLED,
