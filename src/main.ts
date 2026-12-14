@@ -9,7 +9,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(AppConfigService);
 
-  app.setGlobalPrefix(configService.server.apiPrefix);
+  app.setGlobalPrefix(configService.server.apiPrefix, { exclude: ['health'] });
   setupSwagger(app, configService);
 
   await app.listen(configService.server.port);
