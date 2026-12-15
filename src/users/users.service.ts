@@ -1,15 +1,25 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateUserInput, UpdateUserInput } from './user.js';
 import { UsersRepository } from './users.repository.js';
-import { hashPassword } from '../shared/crypto/password.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private usersRepository: UsersRepository) {}
+  constructor(
+    private usersRepository: UsersRepository,
+    private passwordHasher: PasswordHasher,
+  ) {}
 
   async create(input: CreateUserInput) {
+    if (await this.usersRepository.findByEmail(input.email)) {
+      throw new ConflictException('Email already registered');
+    }
     const { password, ...rest } = input;
-    const passwordHash = await hashPassword(password);
+    const passwordHash = await this.passwordHasher.hash(password);
     return this.usersRepository.create({ ...rest, passwordHash });
   }
 

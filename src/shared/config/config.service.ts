@@ -15,4 +15,7 @@ export class AppConfigService {
   get swagger() {
     return this.config.getOrThrow('swagger', { infer: true });
   }
+  get auth() {
+    return this.config.getOrThrow('auth', { infer: true });
+  }
 }

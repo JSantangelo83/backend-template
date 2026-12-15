@@ -13,6 +13,7 @@ const envSchema = z.object({
   SWAGGER_PATH: z.string().min(1).default('docs'),
   ADMIN_NAME: z.string().min(1).default('admin'),
   ADMIN_PASSWORD: z.string().min(1),
+  JWT_SECRET: z.string().min(32),
 });
 
 function validateEnv() {
@@ -36,6 +37,9 @@ export const configuration = () => {
     admin: {
       name: env.ADMIN_NAME,
       password: env.ADMIN_PASSWORD,
+    },
+    auth: {
+      jwtSecret: env.JWT_SECRET,
     },
     swagger: {
       enabled: env.SWAGGER_ENABLED,

@@ -4,13 +4,16 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../app/app.module.js';
-import { verifyPassword } from '../shared/crypto/password.js';
 import { UsersController } from './users.controller.js';
+import { PasswordHasher } from '@nestjs/authentication';
+import { UsersRepository } from './users.repository.js';
 
 describe('UsersController', () => {
   let module: TestingModule;
   let controller: UsersController;
   let dataSource: DataSource;
+  let passwordHasher: PasswordHasher;
+  let usersRepository: UsersRepository;
 
   const newUser = {
     name: 'Ana',
@@ -22,6 +25,8 @@ describe('UsersController', () => {
     module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     controller = module.get(UsersController);
     dataSource = module.get(DataSource);
+    passwordHasher = module.get(PasswordHasher);
+    usersRepository = module.get(UsersRepository);
     await dataSource.synchronize(true);
   });
 
@@ -42,16 +47,31 @@ describe('UsersController', () => {
       expect(user.email).toBe(newUser.email);
     });
 
-    it('stores a hash, not the plain password', async () => {
+    it('does not expose the password or its hash', async () => {
       const user = await controller.create(newUser);
 
-      expect(user.passwordHash).not.toBe(newUser.password);
-      expect(await verifyPassword(newUser.password, user.passwordHash)).toBe(
-        true,
-      );
-      expect(await verifyPassword('wrong-password', user.passwordHash)).toBe(
-        false,
-      );
+      expect(user).not.toHaveProperty('password');
+      expect(user).not.toHaveProperty('passwordHash');
+    });
+
+    it('stores a hash, not the plain password', async () => {
+      await controller.create(newUser);
+      const credentials = await usersRepository.findCredentials(newUser.email);
+
+      expect(credentials).not.toBeNull();
+      expect(credentials!.passwordHash).not.toBe(newUser.password);
+      expect(
+        await passwordHasher.verify(
+          newUser.password,
+          credentials!.passwordHash,
+        ),
+      ).toBe(true);
+      expect(
+        await passwordHasher.verify(
+          'wrong-password',
+          credentials!.passwordHash,
+        ),
+      ).toBe(false);
     });
   });
 
