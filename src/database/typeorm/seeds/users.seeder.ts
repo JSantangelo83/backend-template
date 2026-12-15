@@ -8,17 +8,22 @@ import {
   SeederDependencies,
 } from './seeder.dependencies.js';
 
+export function adminCredentials() {
+  const { name, password } = configuration().admin;
+  return {
+    name,
+    email: `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+    password,
+  };
+}
+
 export default class UsersSeeder implements Seeder {
   constructor(
     private dependencies: SeederDependencies = defaultSeederDependencies(),
   ) {}
+
   async run(dataSource: DataSource) {
-    const { name, password } = configuration().admin;
-    const admin = createUserSchema.parse({
-      name,
-      email: `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
-      password,
-    });
+    const admin = createUserSchema.parse(adminCredentials());
 
     const repository = dataSource.getRepository(UserEntity);
     if (await repository.existsBy({ email: admin.email })) return;

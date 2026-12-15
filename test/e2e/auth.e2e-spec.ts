@@ -1,17 +1,8 @@
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { DataSource } from 'typeorm';
-import { AppModule } from '../../src/app/app.module.js';
-import { AppConfigService } from '../../src/shared/config/config.service.js';
 import { UsersRepository } from '../../src/users/users.repository.js';
-import { PasswordHasher } from '@nestjs/authentication';
-import { PasswordHasherMock } from '../mocks/password-hasher.mock.js';
+import { e2eTestSetup } from './e2e.setup.js';
 
 describe('Authentication (e2e)', () => {
-  let app: INestApplication;
-  let dataSource: DataSource;
-  let prefix: string;
+  const tModule = e2eTestSetup();
 
   const newUser = {
     name: 'Ana',
@@ -19,36 +10,9 @@ describe('Authentication (e2e)', () => {
     password: 'supersecret123',
   };
 
-  const signUp = () =>
-    request(app.getHttpServer()).post(`${prefix}/auth/sign-up`).send(newUser);
+  const signUp = () => tModule.request().post('/auth/sign-up').send(newUser);
   const signIn = (email: string, password: string) =>
-    request(app.getHttpServer())
-      .post(`${prefix}/auth/sign-in`)
-      .send({ email, password });
-
-  beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PasswordHasher)
-      .useClass(PasswordHasherMock)
-      .compile();
-    app = module.createNestApplication();
-
-    const appConfigService = app.get(AppConfigService);
-    prefix = `/${appConfigService.server.apiPrefix}`;
-    app.setGlobalPrefix(appConfigService.server.apiPrefix);
-
-    await app.init();
-    dataSource = app.get(DataSource);
-    await dataSource.synchronize(true);
-  });
-
-  beforeEach(async () => {
-    await dataSource.query('TRUNCATE TABLE users');
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
+    tModule.request().post('/auth/sign-in').send({ email, password });
 
   describe('sign-up', () => {
     it('returns tokens for a new user', async () => {
@@ -65,8 +29,9 @@ describe('Authentication (e2e)', () => {
     });
 
     it('rejects an invalid body', async () => {
-      await request(app.getHttpServer())
-        .post(`${prefix}/auth/sign-up`)
+      await tModule
+        .request()
+        .post('/auth/sign-up')
         .send({ ...newUser, email: 'not-an-email', password: 'short' })
         .expect(400);
     });
@@ -103,15 +68,18 @@ describe('Authentication (e2e)', () => {
 
   describe('protected routes', () => {
     it('rejects requests without a token', async () => {
-      await request(app.getHttpServer()).get(`${prefix}/users`).expect(401);
+      await tModule.request().get('/users').expect(401);
     });
 
     it('accepts requests with a valid token', async () => {
       const { body } = await signUp().expect(201);
-      const user = await app.get(UsersRepository).findByEmail(newUser.email);
+      const user = await tModule
+        .get(UsersRepository)
+        .findByEmail(newUser.email);
 
-      await request(app.getHttpServer())
-        .get(`${prefix}/users/${user!.id}`)
+      await tModule
+        .request()
+        .get(`/users/${user!.id}`)
         .set('Authorization', `Bearer ${body.accessToken}`)
         .expect(200);
     });
@@ -119,8 +87,9 @@ describe('Authentication (e2e)', () => {
     it('rejects a tampered token', async () => {
       const { body } = await signUp().expect(201);
 
-      await request(app.getHttpServer())
-        .get(`${prefix}/users`)
+      await tModule
+        .request()
+        .get('/users')
         .set('Authorization', `Bearer ${body.accessToken}x`)
         .expect(401);
     });
@@ -130,14 +99,16 @@ describe('Authentication (e2e)', () => {
     it('issues a new pair and rejects reusing the old refresh token', async () => {
       const { body: first } = await signUp().expect(201);
 
-      const { body: second } = await request(app.getHttpServer())
-        .post(`${prefix}/auth/refresh`)
+      const { body: second } = await tModule
+        .request()
+        .post('/auth/refresh')
         .send({ refreshToken: first.refreshToken })
         .expect(200);
       expect(second.accessToken).toEqual(expect.any(String));
 
-      await request(app.getHttpServer())
-        .post(`${prefix}/auth/refresh`)
+      await tModule
+        .request()
+        .post('/auth/refresh')
         .send({ refreshToken: first.refreshToken })
         .expect(401);
     });
@@ -145,13 +116,14 @@ describe('Authentication (e2e)', () => {
     it('rejects a refresh token after sign-out', async () => {
       const { body } = await signUp().expect(201);
 
-      await request(app.getHttpServer())
-        .post(`${prefix}/auth/sign-out`)
+      await tModule
+        .request()
+        .post('/auth/sign-out')
         .send({ refreshToken: body.refreshToken })
         .expect(204);
-
-      await request(app.getHttpServer())
-        .post(`${prefix}/auth/refresh`)
+      await tModule
+        .request()
+        .post('/auth/refresh')
         .send({ refreshToken: body.refreshToken })
         .expect(401);
     });
@@ -159,7 +131,7 @@ describe('Authentication (e2e)', () => {
 
   describe('public routes', () => {
     it('serves health without a token', async () => {
-      await request(app.getHttpServer()).get(`${prefix}/health`).expect(200);
+      await tModule.request().get('/health').expect(200);
     });
   });
 });
