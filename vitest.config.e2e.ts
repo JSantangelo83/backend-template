@@ -6,8 +6,10 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['test/**/*.e2e-spec.ts'],
+    include: ['test/e2e/**/*.e2e-spec.ts'],
     env: loadEnv('test', process.cwd(), ''),
-    fileParallelism: false,
+    globalSetup: ['./test/setup/global-setup.ts'],
+    setupFiles: ['./test/setup/worker.setup.ts'],
+    maxWorkers: 4,
   },
 });

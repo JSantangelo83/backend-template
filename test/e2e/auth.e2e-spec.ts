@@ -1,11 +1,12 @@
-// test/auth.e2e-spec.ts
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app/app.module.js';
-import { AppConfigService } from '../src/shared/config/config.service.js';
-import { UsersRepository } from '../src/users/users.repository.js';
+import { AppModule } from '../../src/app/app.module.js';
+import { AppConfigService } from '../../src/shared/config/config.service.js';
+import { UsersRepository } from '../../src/users/users.repository.js';
+import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasherMock } from '../mocks/password-hasher.mock.js';
 
 describe('Authentication (e2e)', () => {
   let app: INestApplication;
@@ -26,9 +27,10 @@ describe('Authentication (e2e)', () => {
       .send({ email, password });
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PasswordHasher)
+      .useClass(PasswordHasherMock)
+      .compile();
     app = module.createNestApplication();
 
     const appConfigService = app.get(AppConfigService);

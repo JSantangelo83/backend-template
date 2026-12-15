@@ -1,13 +1,14 @@
-// test/users-authorization.e2e-spec.ts
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app/app.module.js';
-import UsersSeeder from '../src/database/typeorm/seeds/users.seeder.js';
-import { configuration } from '../src/shared/config/configuration.js';
-import { AppConfigService } from '../src/shared/config/config.service.js';
-import { UsersRepository } from '../src/users/users.repository.js';
+import { AppModule } from '../../src/app/app.module.js';
+import UsersSeeder from '../../src/database/typeorm/seeds/users.seeder.js';
+import { configuration } from '../../src/shared/config/configuration.js';
+import { AppConfigService } from '../../src/shared/config/config.service.js';
+import { UsersRepository } from '../../src/users/users.repository.js';
+import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasherMock } from '../mocks/password-hasher.mock.js';
 
 describe('Users authorization (e2e)', () => {
   let app: INestApplication;
@@ -36,9 +37,10 @@ describe('Users authorization (e2e)', () => {
   }
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PasswordHasher)
+      .useClass(PasswordHasherMock)
+      .compile();
     app = module.createNestApplication();
     const appConfigService = app.get(AppConfigService);
     prefix = `/${appConfigService.server.apiPrefix}`;
@@ -53,7 +55,9 @@ describe('Users authorization (e2e)', () => {
   beforeEach(async () => {
     await dataSource.query('TRUNCATE TABLE users');
 
-    await new UsersSeeder().run(dataSource);
+    await new UsersSeeder({ passwordHasher: app.get(PasswordHasher) }).run(
+      dataSource,
+    );
     const { name, password } = configuration().admin;
     const adminEmail = `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`;
     const { body } = await http()
@@ -103,13 +107,11 @@ describe('Users authorization (e2e)', () => {
 
     it('cannot create users', async () => {
       await asUser(
-        http()
-          .post(`${prefix}/users`)
-          .send({
-            name: 'X',
-            email: 'x@example.com',
-            password: 'supersecret123',
-          }),
+        http().post(`${prefix}/users`).send({
+          name: 'X',
+          email: 'x@example.com',
+          password: 'supersecret123',
+        }),
       ).expect(403);
     });
 
