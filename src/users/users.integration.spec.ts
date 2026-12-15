@@ -6,10 +6,12 @@ import { integrationTestSetup } from '../../test/integration/integration.setup.j
 import { createUserSchema, DEFAULT_ROLES } from './user.js';
 import { UsersController } from './users.controller.js';
 import { UsersRepository } from './users.repository.js';
+import { UsersService } from './users.service.js';
 
 describe('Users (integration)', () => {
   const t = integrationTestSetup();
   const controller = () => t.get(UsersController);
+  const service = () => t.get(UsersService);
 
   const newUser = {
     name: 'Ana',
@@ -134,6 +136,12 @@ describe('Users (integration)', () => {
       const input = createUserSchema.parse({ ...newUser, roles: ['admin'] });
       const user = await controller().create(input);
       expect(user.roles).toEqual(DEFAULT_ROLES);
+    });
+
+    it('throws when assigning roles to a user that does not exist', async () => {
+      await expect(
+        service().assignRoles(randomUUID(), ['admin']),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

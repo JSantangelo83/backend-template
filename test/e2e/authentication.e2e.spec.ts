@@ -2,7 +2,7 @@ import { UsersRepository } from '../../src/users/users.repository.js';
 import { e2eTestSetup } from './e2e.setup.js';
 
 describe('Authentication (e2e)', () => {
-  const tModule = e2eTestSetup();
+  const t = e2eTestSetup();
 
   const newUser = {
     name: 'Ana',
@@ -10,9 +10,9 @@ describe('Authentication (e2e)', () => {
     password: 'supersecret123',
   };
 
-  const signUp = () => tModule.request().post('/auth/sign-up').send(newUser);
+  const signUp = () => t.request().post('/auth/sign-up').send(newUser);
   const signIn = (email: string, password: string) =>
-    tModule.request().post('/auth/sign-in').send({ email, password });
+    t.request().post('/auth/sign-in').send({ email, password });
 
   describe('sign-up', () => {
     it('returns tokens for a new user', async () => {
@@ -29,7 +29,7 @@ describe('Authentication (e2e)', () => {
     });
 
     it('rejects an invalid body', async () => {
-      await tModule
+      await t
         .request()
         .post('/auth/sign-up')
         .send({ ...newUser, email: 'not-an-email', password: 'short' })
@@ -68,16 +68,14 @@ describe('Authentication (e2e)', () => {
 
   describe('protected routes', () => {
     it('rejects requests without a token', async () => {
-      await tModule.request().get('/users').expect(401);
+      await t.request().get('/users').expect(401);
     });
 
     it('accepts requests with a valid token', async () => {
       const { body } = await signUp().expect(201);
-      const user = await tModule
-        .get(UsersRepository)
-        .findByEmail(newUser.email);
+      const user = await t.get(UsersRepository).findByEmail(newUser.email);
 
-      await tModule
+      await t
         .request()
         .get(`/users/${user!.id}`)
         .set('Authorization', `Bearer ${body.accessToken}`)
@@ -87,7 +85,7 @@ describe('Authentication (e2e)', () => {
     it('rejects a tampered token', async () => {
       const { body } = await signUp().expect(201);
 
-      await tModule
+      await t
         .request()
         .get('/users')
         .set('Authorization', `Bearer ${body.accessToken}x`)
@@ -99,14 +97,14 @@ describe('Authentication (e2e)', () => {
     it('issues a new pair and rejects reusing the old refresh token', async () => {
       const { body: first } = await signUp().expect(201);
 
-      const { body: second } = await tModule
+      const { body: second } = await t
         .request()
         .post('/auth/refresh')
         .send({ refreshToken: first.refreshToken })
         .expect(200);
       expect(second.accessToken).toEqual(expect.any(String));
 
-      await tModule
+      await t
         .request()
         .post('/auth/refresh')
         .send({ refreshToken: first.refreshToken })
@@ -116,12 +114,12 @@ describe('Authentication (e2e)', () => {
     it('rejects a refresh token after sign-out', async () => {
       const { body } = await signUp().expect(201);
 
-      await tModule
+      await t
         .request()
         .post('/auth/sign-out')
         .send({ refreshToken: body.refreshToken })
         .expect(204);
-      await tModule
+      await t
         .request()
         .post('/auth/refresh')
         .send({ refreshToken: body.refreshToken })
@@ -131,7 +129,7 @@ describe('Authentication (e2e)', () => {
 
   describe('public routes', () => {
     it('serves health without a token', async () => {
-      await tModule.request().get('/health').expect(200);
+      await t.request().get('/health').expect(200);
     });
   });
 });

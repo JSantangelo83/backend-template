@@ -8,20 +8,25 @@
   "type": "module",
   "lint-staged": {
     "*.ts": [
-      "oxlint --fix",
+      "oxlint --fix --fix-suggestions",
       "prettier --write"
     ],
     "*.{js,json,md}": "prettier --write"
   },
   "scripts": {
+    "lint": "oxlint --type-aware src/ test/",
+    "lint:fix": "oxlint --type-aware --fix --fix-suggestions src/ test/",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run format:check && npm run typecheck",
+    "prepare": "husky",
     "build": "nest build",
     "deploy": "nest deploy",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "oxlint --type-aware src/ test/",
     "test:unit": "vitest run --config ./vitest.config.unit.ts",
     "test:watch": "vitest --config ./vitest.config.unit.ts",
     "test:cov": "vitest run --config ./vitest.config.unit.ts --coverage",
@@ -35,8 +40,7 @@
     "migration:generate": "nest build && typeorm migration:generate -d dist/cli/typeorm/data-source.js src/database/typeorm/migrations/$npm_config_name",
     "migration:run": "nest build && typeorm migration:run -d dist/cli/typeorm/data-source.js",
     "migration:revert": "nest build && typeorm migration:revert -d dist/cli/typeorm/data-source.js",
-    "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js",
-    "prepare": "husky"
+    "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",

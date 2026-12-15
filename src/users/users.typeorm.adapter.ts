@@ -8,7 +8,10 @@ import { UserTypeormMapper } from './user.typeorm.mapper.js';
 import type { NewUserData, UsersRepository } from './users.repository.js';
 
 @Injectable()
-export class UsersTypeormAdapter extends BaseTypeorm<UserEntity, User, NewUserData> implements UsersRepository {
+export class UsersTypeormAdapter
+  extends BaseTypeorm<UserEntity, User, NewUserData>
+  implements UsersRepository
+{
   constructor(dataSource: DataSource) {
     super(dataSource.getRepository(UserEntity), UserTypeormMapper);
   }
@@ -20,6 +23,11 @@ export class UsersTypeormAdapter extends BaseTypeorm<UserEntity, User, NewUserDa
 
   async findCredentials(email: string) {
     const entity = await this.repo.findOneBy({ email });
-    return entity ? { user: this.mapper.toDomain(entity), passwordHash: entity.passwordHash } : null;
+    return entity
+      ? {
+          user: this.mapper.toDomain(entity),
+          passwordHash: entity.passwordHash,
+        }
+      : null;
   }
 }

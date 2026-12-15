@@ -1,5 +1,10 @@
 // integrations/databases/typeorm/base.typeorm.ts
-import type { DeepPartial, FindOptionsWhere, ObjectLiteral, Repository } from 'typeorm';
+import type {
+  DeepPartial,
+  FindOptionsWhere,
+  ObjectLiteral,
+  Repository,
+} from 'typeorm';
 import type { BaseRepository } from '../../../shared/base.repository.js';
 
 export interface Mapper<E, T> {
@@ -21,7 +26,9 @@ export abstract class BaseTypeorm<
     return this.mapper.toDomain(entity);
   }
   async findAll() {
-    return (await this.repo.find()).map((entity) => this.mapper.toDomain(entity));
+    return (await this.repo.find()).map((entity) =>
+      this.mapper.toDomain(entity),
+    );
   }
 
   async findOne(id: string) {
@@ -30,7 +37,10 @@ export abstract class BaseTypeorm<
   }
 
   async update(id: string, changes: Partial<Omit<T, 'id'>>) {
-    const entity = await this.repo.preload({ id, ...changes } as DeepPartial<E>);
+    const entity = await this.repo.preload({
+      id,
+      ...changes,
+    } as DeepPartial<E>);
     return entity ? this.mapper.toDomain(await this.repo.save(entity)) : null;
   }
 

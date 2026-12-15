@@ -35,12 +35,6 @@ describe('Users authorization (e2e)', () => {
     ({ id: otherId } = await signUp('other@example.com'));
   });
 
-  describe('guest', () => {
-    it('cannot access users', async () => {
-      await t.request().get('/users').expect(401);
-    });
-  });
-
   describe('regular user', () => {
     it('cannot list users', async () => {
       await t.request().get('/users').set(bearer(userToken)).expect(403);
@@ -114,7 +108,14 @@ describe('Users authorization (e2e)', () => {
         .get('/users')
         .set(bearer(adminToken))
         .expect(200);
-      expect(body).toHaveLength(3);
+
+      expect(body.map((user: { email: string }) => user.email)).toEqual(
+        expect.arrayContaining([
+          adminCredentials().email,
+          'user@example.com',
+          'other@example.com',
+        ]),
+      );
     });
 
     it("can view anyone's account", async () => {

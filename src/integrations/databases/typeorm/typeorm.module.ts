@@ -14,4 +14,4 @@ import { typeormOptions } from './typeorm.options.js';
     }),
   ],
 })
-export class DatabaseModule { }
+export class DatabaseModule {}

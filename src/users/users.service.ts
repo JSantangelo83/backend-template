@@ -8,7 +8,6 @@ import {
   CreateUserInput,
   DEFAULT_ROLES,
   Role,
-  roleSchema,
   UpdateUserInput,
 } from './user.js';
 import { UsersRepository } from './users.repository.js';
