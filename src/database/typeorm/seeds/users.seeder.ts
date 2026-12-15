@@ -21,6 +21,7 @@ export default class UsersSeeder implements Seeder {
     await repository.insert({
       name: admin.name,
       email: admin.email,
+      roles: ['admin'],
       passwordHash: await passwordHasher.hash(admin.password),
     });
   }

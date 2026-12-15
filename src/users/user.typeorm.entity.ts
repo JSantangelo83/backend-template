@@ -1,6 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-import type { User } from './user.js';
-
+import type { Role, User } from './user.js';
 
 @Entity('users')
 export class UserEntity implements User {
@@ -8,4 +7,6 @@ export class UserEntity implements User {
   @Column() name: string;
   @Column({ unique: true }) email: string;
   @Column({ name: 'password_hash' }) passwordHash: string;
+  @Column('text', { array: true, default: '{}' })
+  roles: Role[];
 }

@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CreateUserInput, UpdateUserInput } from './user.js';
+import {
+  CreateUserInput,
+  DEFAULT_ROLES,
+  roleSchema,
+  UpdateUserInput,
+} from './user.js';
 import { UsersRepository } from './users.repository.js';
 
 @Injectable()
@@ -20,7 +25,11 @@ export class UsersService {
     }
     const { password, ...rest } = input;
     const passwordHash = await this.passwordHasher.hash(password);
-    return this.usersRepository.create({ ...rest, passwordHash });
+    return this.usersRepository.create({
+      ...rest,
+      passwordHash,
+      roles: DEFAULT_ROLES,
+    });
   }
 
   findAll() {

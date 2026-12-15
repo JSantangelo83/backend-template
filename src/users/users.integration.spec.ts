@@ -7,6 +7,7 @@ import { AppModule } from '../app/app.module.js';
 import { UsersController } from './users.controller.js';
 import { PasswordHasher } from '@nestjs/authentication';
 import { UsersRepository } from './users.repository.js';
+import { createUserSchema, DEFAULT_ROLES } from './user.js';
 
 describe('UsersController', () => {
   let module: TestingModule;
@@ -137,6 +138,19 @@ describe('UsersController', () => {
       await expect(controller.remove({ id: randomUUID() })).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('roles', () => {
+    it('creates users with no roles', async () => {
+      const user = await controller.create(newUser);
+      expect(user.roles).toEqual(DEFAULT_ROLES);
+    });
+
+    it('ignores roles sent by the client', async () => {
+      const input = createUserSchema.parse({ ...newUser, roles: ['admin'] });
+      const user = await controller.create(input);
+      expect(user.roles).toEqual(DEFAULT_ROLES);
     });
   });
 });
