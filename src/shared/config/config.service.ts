@@ -6,6 +6,9 @@ import type { AppConfig } from './configuration.js';
 export class AppConfigService {
   constructor(private config: ConfigService<AppConfig, true>) {}
 
+  get app() {
+    return this.config.getOrThrow('app', { infer: true });
+  }
   get server() {
     return this.config.getOrThrow('server', { infer: true });
   }

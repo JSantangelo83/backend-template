@@ -15,18 +15,25 @@ async function bootstrap() {
   await app.listen(configService.server.port);
 }
 
-const DOCS_TITLE = 'Backend Challenge API Docs';
 const DOCS_VERSION = '1.0';
 
-function setupSwagger(app: INestApplication, configService: AppConfigService) {
-  if (!configService.swagger.enabled) return;
+function setupSwagger(
+  app: INestApplication,
+  appConfigService: AppConfigService,
+) {
+  if (!appConfigService.swagger.enabled) return;
 
   const document = SwaggerModule.createDocument(
     app,
-    new DocumentBuilder().setTitle(DOCS_TITLE).setVersion(DOCS_VERSION).build(),
+    new DocumentBuilder()
+      .setTitle(`${appConfigService.app.name} API`)
+      .setVersion(DOCS_VERSION)
+      .addBearerAuth()
+      .addSecurityRequirements('bearer')
+      .build(),
   );
   SwaggerModule.setup(
-    configService.swagger.path,
+    appConfigService.swagger.path,
     app,
     cleanupOpenApiDoc(document),
   );
