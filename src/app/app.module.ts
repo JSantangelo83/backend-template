@@ -7,6 +7,7 @@ import { DatabaseModule } from '../integrations/databases/typeorm/typeorm.module
 import { AppConfigModule } from '../shared/config/config.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { TypeormAdaptersModule } from './typeorm-adapters.module.js';
+// hygen:imports
 
 const StrictZodValidationPipe = createZodValidationPipe({
   strictSchemaDeclaration: true,
@@ -20,6 +21,7 @@ const StrictZodValidationPipe = createZodValidationPipe({
     TypeormAdaptersModule,
     AuthModule,
     HealthModule,
+    // hygen:modules
   ],
   controllers: [],
   providers: [{ provide: APP_PIPE, useClass: StrictZodValidationPipe }],

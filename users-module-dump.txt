@@ -1,0 +1,667 @@
+===== src/users/dtos/assign-roles.dto.ts =====
+import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
+import { roleSchema } from '../user.js';
+
+export class AssignRolesDto extends createZodDto(
+  z.object({ roles: z.array(roleSchema).min(1) }),
+) {}
+
+===== src/users/dtos/create-user.dto.ts =====
+import { createZodDto } from 'nestjs-zod';
+import { createUserSchema } from '../user.js';
+
+export class CreateUserDto extends createZodDto(createUserSchema) {}
+
+===== src/users/dtos/update-user.dto.ts =====
+import { createZodDto } from 'nestjs-zod';
+import { updateUserSchema } from '../user.js';
+
+export class UpdateUserDto extends createZodDto(updateUserSchema) {}
+
+===== src/users/dtos/user-id-params.dto.ts =====
+import { createZodDto } from 'nestjs-zod';
+import { userSchema } from '../user.js';
+
+export class UserIdParamsDto extends createZodDto(
+  userSchema.pick({ id: true }),
+) {}
+
+===== src/users/user.ts =====
+import z from 'zod';
+
+export const roleSchema = z.enum(['admin', 'user']);
+
+export const userSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(255),
+  email: z.email(),
+  roles: z.array(roleSchema),
+});
+
+export const createUserSchema = userSchema
+  .pick({ name: true, email: true })
+  .extend({ password: z.string().min(8).max(72) });
+
+export const updateUserSchema = userSchema
+  .pick({ name: true, email: true })
+  .partial();
+
+export const DEFAULT_ROLES: Role[] = ['user'];
+
+export type User = z.infer<typeof userSchema>;
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+export type Role = z.infer<typeof roleSchema>;
+
+===== src/users/user.typeorm.entity.ts =====
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import type { Role, User } from './user.js';
+
+@Entity('users')
+export class UserEntity implements User {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column() name: string;
+  @Column({ unique: true }) email: string;
+  @Column({ name: 'password_hash' }) passwordHash: string;
+  @Column('text', { array: true, default: '{}' })
+  roles: Role[];
+}
+
+===== src/users/user.typeorm.mapper.ts =====
+import type { Mapper } from '../integrations/databases/typeorm/base.typeorm.js';
+import type { User } from './user.js';
+import type { UserEntity } from './user.typeorm.entity.js';
+
+export const UserTypeormMapper: Mapper<UserEntity, User> = {
+  toDomain: (entity) => ({
+    id: entity.id,
+    name: entity.name,
+    email: entity.email,
+    roles: entity.roles,
+  }),
+};
+
+===== src/users/users.controller.ts =====
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { Can } from '@nestjs/authorization';
+import { ApiParam } from '@nestjs/swagger';
+import { AssignRolesDto } from './dtos/assign-roles.dto.js';
+import { CreateUserDto } from './dtos/create-user.dto.js';
+import { UpdateUserDto } from './dtos/update-user.dto.js';
+import { UserIdParamsDto } from './dtos/user-id-params.dto.js';
+import { UsersPolicy } from './users.policy.js';
+import { UsersService } from './users.service.js';
+import { param } from '../shared/authorization/param.js';
+
+@Controller('users')
+export class UsersController {
+  constructor(private usersService: UsersService) {}
+
+  @Post()
+  @Can(UsersPolicy, 'create')
+  create(@Body() body: CreateUserDto) {
+    return this.usersService.create(body);
+  }
+
+  @Get()
+  @Can(UsersPolicy, 'list')
+  findAll() {
+    return this.usersService.findAll();
+  }
+
+  @Get(':id')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @Can(UsersPolicy, 'view', param('id'))
+  findOne(@Param() { id }: UserIdParamsDto) {
+    return this.usersService.findOne(id);
+  }
+
+  @Patch(':id')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @Can(UsersPolicy, 'update', param('id'))
+  update(@Param() { id }: UserIdParamsDto, @Body() body: UpdateUserDto) {
+    return this.usersService.update(id, body);
+  }
+
+  @Delete(':id')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @Can(UsersPolicy, 'remove')
+  remove(@Param() { id }: UserIdParamsDto) {
+    return this.usersService.remove(id);
+  }
+
+  @Put(':id/roles')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @Can(UsersPolicy, 'assignRoles')
+  assignRoles(@Param() { id }: UserIdParamsDto, @Body() body: AssignRolesDto) {
+    return this.usersService.assignRoles(id, body.roles);
+  }
+}
+
+===== src/users/users.integration.spec.ts =====
+// src/users/users.integration.spec.ts
+import { randomUUID } from 'node:crypto';
+import { NotFoundException } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
+import { integrationTestSetup } from '../../test/integration/integration.setup.js';
+import { createUserSchema, DEFAULT_ROLES } from './user.js';
+import { UsersController } from './users.controller.js';
+import { UsersRepository } from './users.repository.js';
+import { UsersService } from './users.service.js';
+
+describe('Users (integration)', () => {
+  const t = integrationTestSetup();
+  const controller = () => t.get(UsersController);
+  const service = () => t.get(UsersService);
+
+  const newUser = {
+    name: 'Ana',
+    email: 'ana@example.com',
+    password: 'supersecret123',
+  };
+
+  describe('create', () => {
+    it('creates a user', async () => {
+      const user = await controller().create(newUser);
+
+      expect(user.id).toBeDefined();
+      expect(user.name).toBe(newUser.name);
+      expect(user.email).toBe(newUser.email);
+    });
+
+    it('does not expose the password or its hash', async () => {
+      const user = await controller().create(newUser);
+
+      expect(user).not.toHaveProperty('password');
+      expect(user).not.toHaveProperty('passwordHash');
+    });
+
+    it('stores a hash, not the plain password', async () => {
+      await controller().create(newUser);
+      const credentials = await t
+        .get(UsersRepository)
+        .findCredentials(newUser.email);
+      const passwordHasher = t.get(PasswordHasher);
+
+      expect(credentials).not.toBeNull();
+      expect(credentials!.passwordHash).not.toBe(newUser.password);
+      expect(
+        await passwordHasher.verify(
+          newUser.password,
+          credentials!.passwordHash,
+        ),
+      ).toBe(true);
+      expect(
+        await passwordHasher.verify(
+          'wrong-password',
+          credentials!.passwordHash,
+        ),
+      ).toBe(false);
+    });
+  });
+
+  describe('findAll', () => {
+    it('returns all users', async () => {
+      await controller().create(newUser);
+      await controller().create({ ...newUser, email: 'bob@example.com' });
+
+      const users = await controller().findAll();
+
+      expect(users.map((user) => user.email)).toEqual(
+        expect.arrayContaining(['ana@example.com', 'bob@example.com']),
+      );
+    });
+  });
+
+  describe('findOne', () => {
+    it('returns the user', async () => {
+      const created = await controller().create(newUser);
+
+      const user = await controller().findOne({ id: created.id });
+
+      expect(user.email).toBe(newUser.email);
+    });
+
+    it('throws when the user does not exist', async () => {
+      await expect(controller().findOne({ id: randomUUID() })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('updates the user', async () => {
+      const created = await controller().create(newUser);
+
+      const updated = await controller().update(
+        { id: created.id },
+        { name: 'Ana María' },
+      );
+
+      expect(updated.name).toBe('Ana María');
+      expect(updated.email).toBe(newUser.email);
+    });
+
+    it('throws when the user does not exist', async () => {
+      await expect(
+        controller().update({ id: randomUUID() }, { name: 'x' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('remove', () => {
+    it('removes the user', async () => {
+      const created = await controller().create(newUser);
+
+      await controller().remove({ id: created.id });
+
+      await expect(controller().findOne({ id: created.id })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('throws when the user does not exist', async () => {
+      await expect(controller().remove({ id: randomUUID() })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('roles', () => {
+    it('creates users with the default roles', async () => {
+      const user = await controller().create(newUser);
+      expect(user.roles).toEqual(DEFAULT_ROLES);
+    });
+
+    it('ignores roles sent by the client', async () => {
+      const input = createUserSchema.parse({ ...newUser, roles: ['admin'] });
+      const user = await controller().create(input);
+      expect(user.roles).toEqual(DEFAULT_ROLES);
+    });
+
+    it('throws when assigning roles to a user that does not exist', async () => {
+      await expect(
+        service().assignRoles(randomUUID(), ['admin']),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+});
+
+===== src/users/users.module.ts =====
+import { Module } from '@nestjs/common';
+import { UsersController } from './users.controller.js';
+import { UsersService } from './users.service.js';
+import { UsersPolicy } from './users.policy.js';
+
+@Module({
+  controllers: [UsersController],
+  providers: [UsersService, UsersPolicy],
+  exports: [UsersService],
+})
+export class UsersModule {}
+
+===== src/users/users.policy.ts =====
+import { Policy, type PolicyBefore } from '@nestjs/authorization';
+import type { User } from './user.js';
+
+@Policy()
+export class UsersPolicy implements PolicyBefore<User> {
+  before(user: User | null) {
+    if (user?.roles.includes('admin')) return true;
+  }
+
+  list(_user: User | null) {
+    return false;
+  }
+
+  view(user: User | null, id: string) {
+    return user?.id === id;
+  }
+
+  update(user: User | null, id: string) {
+    return user?.id === id;
+  }
+
+  create(_user: User | null) {
+    return false;
+  }
+
+  remove(_user: User | null) {
+    return false;
+  }
+
+  assignRoles(_user: User | null) {
+    return false;
+  }
+}
+
+===== src/users/users.repository.ts =====
+import { BaseRepository } from '../shared/base.repository.js';
+import type { User } from './user.js';
+
+export type NewUserData = Omit<User, 'id'> & { passwordHash: string };
+export type UserCredentials = { user: User; passwordHash: string };
+
+export abstract class UsersRepository extends BaseRepository<
+  User,
+  NewUserData
+> {
+  abstract findByEmail(email: string): Promise<User | null>;
+  abstract findCredentials(email: string): Promise<UserCredentials | null>;
+}
+
+===== src/users/users.service.ts =====
+import { PasswordHasher } from '@nestjs/authentication';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  CreateUserInput,
+  DEFAULT_ROLES,
+  Role,
+  UpdateUserInput,
+} from './user.js';
+import { UsersRepository } from './users.repository.js';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    private usersRepository: UsersRepository,
+    private passwordHasher: PasswordHasher,
+  ) {}
+
+  async create(input: CreateUserInput) {
+    if (await this.usersRepository.findByEmail(input.email)) {
+      throw new ConflictException('Email already registered');
+    }
+    const { password, ...rest } = input;
+    const passwordHash = await this.passwordHasher.hash(password);
+    return this.usersRepository.create({
+      ...rest,
+      passwordHash,
+      roles: DEFAULT_ROLES,
+    });
+  }
+
+  findAll() {
+    return this.usersRepository.findAll();
+  }
+
+  async findOne(id: string) {
+    const user = await this.usersRepository.findOne(id);
+    if (!user) throw new NotFoundException(`User ${id} not found`);
+    return user;
+  }
+
+  async update(id: string, changes: UpdateUserInput) {
+    const user = await this.usersRepository.update(id, changes);
+    if (!user) throw new NotFoundException(`User ${id} not found`);
+    return user;
+  }
+
+  async remove(id: string) {
+    const removed = await this.usersRepository.remove(id);
+    if (!removed) throw new NotFoundException(`User ${id} not found`);
+  }
+
+  async assignRoles(id: string, roles: Role[]) {
+    const user = await this.usersRepository.update(id, { roles });
+    if (!user) throw new NotFoundException();
+    return user;
+  }
+}
+
+===== src/users/users.typeorm.adapter.ts =====
+// users/users.typeorm.adapter.ts
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { BaseTypeorm } from '../integrations/databases/typeorm/base.typeorm.js';
+import type { User } from './user.js';
+import { UserEntity } from './user.typeorm.entity.js';
+import { UserTypeormMapper } from './user.typeorm.mapper.js';
+import type { NewUserData, UsersRepository } from './users.repository.js';
+
+@Injectable()
+export class UsersTypeormAdapter
+  extends BaseTypeorm<UserEntity, User, NewUserData>
+  implements UsersRepository
+{
+  constructor(dataSource: DataSource) {
+    super(dataSource.getRepository(UserEntity), UserTypeormMapper);
+  }
+
+  async findByEmail(email: string) {
+    const entity = await this.repo.findOneBy({ email });
+    return entity ? this.mapper.toDomain(entity) : null;
+  }
+
+  async findCredentials(email: string) {
+    const entity = await this.repo.findOneBy({ email });
+    return entity
+      ? {
+          user: this.mapper.toDomain(entity),
+          passwordHash: entity.passwordHash,
+        }
+      : null;
+  }
+}
+
+===== test/e2e/users-authorization.e2e.spec.ts =====
+import { adminCredentials } from '../../src/database/typeorm/seeds/users.seeder.js';
+import { UsersRepository } from '../../src/users/users.repository.js';
+import { e2eTestSetup } from './e2e.setup.js';
+
+describe('Users authorization (e2e)', () => {
+  const t = e2eTestSetup();
+
+  let adminToken: string;
+  let userToken: string;
+  let userId: string;
+  let otherId: string;
+
+  const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+  async function signUp(email: string) {
+    const { body } = await t
+      .request()
+      .post('/auth/sign-up')
+      .send({ name: 'Someone', email, password: 'supersecret123' })
+      .expect(201);
+    const user = await t.get(UsersRepository).findByEmail(email);
+    return { token: body.accessToken as string, id: user!.id };
+  }
+
+  beforeEach(async () => {
+    const { email, password } = adminCredentials();
+    const { body } = await t
+      .request()
+      .post('/auth/sign-in')
+      .send({ email, password })
+      .expect(200);
+    adminToken = body.accessToken;
+
+    ({ token: userToken, id: userId } = await signUp('user@example.com'));
+    ({ id: otherId } = await signUp('other@example.com'));
+  });
+
+  describe('regular user', () => {
+    it('cannot list users', async () => {
+      await t.request().get('/users').set(bearer(userToken)).expect(403);
+    });
+
+    it('can view their own account', async () => {
+      await t
+        .request()
+        .get(`/users/${userId}`)
+        .set(bearer(userToken))
+        .expect(200);
+    });
+
+    it("cannot view someone else's account", async () => {
+      await t
+        .request()
+        .get(`/users/${otherId}`)
+        .set(bearer(userToken))
+        .expect(403);
+    });
+
+    it('can update their own account', async () => {
+      await t
+        .request()
+        .patch(`/users/${userId}`)
+        .set(bearer(userToken))
+        .send({ name: 'New name' })
+        .expect(200);
+    });
+
+    it("cannot update someone else's account", async () => {
+      await t
+        .request()
+        .patch(`/users/${otherId}`)
+        .set(bearer(userToken))
+        .send({ name: 'Hacked' })
+        .expect(403);
+    });
+
+    it('cannot create users', async () => {
+      await t
+        .request()
+        .post('/users')
+        .set(bearer(userToken))
+        .send({ name: 'X', email: 'x@example.com', password: 'supersecret123' })
+        .expect(403);
+    });
+
+    it('cannot delete users', async () => {
+      await t
+        .request()
+        .delete(`/users/${otherId}`)
+        .set(bearer(userToken))
+        .expect(403);
+    });
+
+    it('cannot assign roles, not even to themselves', async () => {
+      await t
+        .request()
+        .put(`/users/${userId}/roles`)
+        .set(bearer(userToken))
+        .send({ roles: ['admin'] })
+        .expect(403);
+    });
+  });
+
+  describe('admin', () => {
+    it('can list users', async () => {
+      const { body } = await t
+        .request()
+        .get('/users')
+        .set(bearer(adminToken))
+        .expect(200);
+
+      expect(body.map((user: { email: string }) => user.email)).toEqual(
+        expect.arrayContaining([
+          adminCredentials().email,
+          'user@example.com',
+          'other@example.com',
+        ]),
+      );
+    });
+
+    it("can view anyone's account", async () => {
+      await t
+        .request()
+        .get(`/users/${otherId}`)
+        .set(bearer(adminToken))
+        .expect(200);
+    });
+
+    it('can assign roles', async () => {
+      const { body } = await t
+        .request()
+        .put(`/users/${userId}/roles`)
+        .set(bearer(adminToken))
+        .send({ roles: ['user', 'admin'] })
+        .expect(200);
+      expect(body.roles).toEqual(['user', 'admin']);
+    });
+
+    it('rejects roles that do not exist', async () => {
+      await t
+        .request()
+        .put(`/users/${userId}/roles`)
+        .set(bearer(adminToken))
+        .send({ roles: ['staff'] })
+        .expect(400);
+    });
+
+    it('can delete users', async () => {
+      await t
+        .request()
+        .delete(`/users/${otherId}`)
+        .set(bearer(adminToken))
+        .expect(200);
+      await t
+        .request()
+        .get(`/users/${otherId}`)
+        .set(bearer(adminToken))
+        .expect(404);
+    });
+  });
+});
+
+===== src/app/app.module.ts =====
+import { Module } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
+import { createZodValidationPipe } from 'nestjs-zod';
+import { AuthModule } from '../auth/auth.module.js';
+import { HealthModule } from '../health/health.module.js';
+import { DatabaseModule } from '../integrations/databases/typeorm/typeorm.module.js';
+import { AppConfigModule } from '../shared/config/config.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { TypeormAdaptersModule } from './typeorm-adapters.module.js';
+
+const StrictZodValidationPipe = createZodValidationPipe({
+  strictSchemaDeclaration: true,
+});
+
+@Module({
+  imports: [
+    AppConfigModule,
+    UsersModule,
+    DatabaseModule,
+    TypeormAdaptersModule,
+    AuthModule,
+    HealthModule,
+  ],
+  controllers: [],
+  providers: [{ provide: APP_PIPE, useClass: StrictZodValidationPipe }],
+})
+export class AppModule {}
+
+===== src/app/typeorm-adapters.module.ts =====
+import { Global, Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersRepository } from '../users/users.repository.js';
+import { UsersTypeormAdapter } from '../users/users.typeorm.adapter.js';
+import { UserEntity } from '../users/user.typeorm.entity.js';
+
+@Global()
+@Module({
+  imports: [TypeOrmModule.forFeature([UserEntity])],
+  providers: [{ provide: UsersRepository, useClass: UsersTypeormAdapter }],
+  exports: [UsersRepository],
+})
+export class TypeormAdaptersModule {}
+

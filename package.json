@@ -40,7 +40,8 @@
     "migration:generate": "nest build && typeorm migration:generate -d dist/cli/typeorm/data-source.js src/database/typeorm/migrations/$npm_config_name",
     "migration:run": "nest build && typeorm migration:run -d dist/cli/typeorm/data-source.js",
     "migration:revert": "nest build && typeorm migration:revert -d dist/cli/typeorm/data-source.js",
-    "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js"
+    "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js",
+    "generate:resource": "hygen resource new"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",
@@ -55,6 +56,7 @@
     "@nestjs/terminus": "^12.2.1",
     "@nestjs/typeorm": "^12.0.3",
     "@types/pg": "^8.23.1",
+    "hygen": "^6.2.11",
     "nestjs-zod": "^5.6.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
