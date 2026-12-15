@@ -5,6 +5,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app/app.module.js';
 import { AppConfigService } from '../src/shared/config/config.service.js';
+import { UsersRepository } from '../src/users/users.repository.js';
 
 describe('Authentication (e2e)', () => {
   let app: INestApplication;
@@ -105,9 +106,10 @@ describe('Authentication (e2e)', () => {
 
     it('accepts requests with a valid token', async () => {
       const { body } = await signUp().expect(201);
+      const user = await app.get(UsersRepository).findByEmail(newUser.email);
 
       await request(app.getHttpServer())
-        .get(`${prefix}/users`)
+        .get(`${prefix}/users/${user!.id}`)
         .set('Authorization', `Bearer ${body.accessToken}`)
         .expect(200);
     });

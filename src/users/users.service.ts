@@ -7,6 +7,7 @@ import {
 import {
   CreateUserInput,
   DEFAULT_ROLES,
+  Role,
   roleSchema,
   UpdateUserInput,
 } from './user.js';
@@ -51,5 +52,11 @@ export class UsersService {
   async remove(id: string) {
     const removed = await this.usersRepository.remove(id);
     if (!removed) throw new NotFoundException(`User ${id} not found`);
+  }
+
+  async assignRoles(id: string, roles: Role[]) {
+    const user = await this.usersRepository.update(id, { roles });
+    if (!user) throw new NotFoundException();
+    return user;
   }
 }

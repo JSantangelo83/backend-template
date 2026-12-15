@@ -8,5 +8,6 @@ export default defineConfig({
     root: './',
     include: ['test/**/*.e2e-spec.ts'],
     env: loadEnv('test', process.cwd(), ''),
+    fileParallelism: false,
   },
 });
