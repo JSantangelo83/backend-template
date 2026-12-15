@@ -26,6 +26,8 @@
     "seed:run": "nest build && typeorm-extension seed run -d dist/cli/typeorm/data-source.js"
   },
   "dependencies": {
+    "@nestjs/authentication": "^1.0.0",
+    "@nestjs/authorization": "^1.0.0",
     "@nestjs/axios": "^12.0.2",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",

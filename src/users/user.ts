@@ -4,7 +4,6 @@ export const userSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(255),
   email: z.email(),
-  passwordHash: z.string(),
 });
 
 export const createUserSchema = userSchema

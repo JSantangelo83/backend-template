@@ -3,7 +3,7 @@ import type { Seeder } from 'typeorm-extension';
 import { configuration } from '../../../shared/config/configuration.js';
 import { hashPassword } from '../../../shared/crypto/password.js';
 import { createUserSchema } from '../../../users/user.js';
-import { UserEntity } from '../../../users/users.typeorm.adapter.js';
+import { UserEntity } from '../../../users/user.typeorm.entity.js';
 
 export default class UsersSeeder implements Seeder {
   async run(dataSource: DataSource) {

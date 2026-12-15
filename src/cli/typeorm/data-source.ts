@@ -11,7 +11,7 @@ const { db } = configuration();
 
 export default new DataSource({
   ...typeormOptions(db),
-  entities: [join(import.meta.dirname, '../../**/*.typeorm.adapter.js')],
+  entities: [join(import.meta.dirname, '../../**/*.typeorm.entity.js')],
   migrations: [join(import.meta.dirname, '../../database/typeorm/migrations/*.js')],
   seeds: [join(import.meta.dirname, '../../database/typeorm/seeds/*.js')],
 } as DataSourceOptions & SeederOptions);
