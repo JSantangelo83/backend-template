@@ -1,14 +1,23 @@
 import { defineConfig } from 'vitest/config';
-import { loadEnv } from 'vite';
 
 export default defineConfig({
-  // Resolves the path aliases declared in tsconfig.json, including the ones
-  // added by `nest g library`. Requires Vite 8, which ships this option.
-  resolve: { tsconfigPaths: true },
   test: {
-    globals: true,
-    root: './',
-    include: ['**/*.spec.ts'],
-    env: loadEnv('test', process.cwd(), ''),
+    projects: [
+      './vitest.config.unit.ts',
+      './vitest.config.integration.ts',
+      './vitest.config.e2e.ts',
+    ],
+    maxWorkers: 4,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: [
+        'src/**/*.spec.ts',
+        'src/main.ts',
+        'src/cli/**',
+        'src/database/typeorm/migrations/**',
+        'src/app/swagger.setup.ts',
+      ],
+    },
   },
 });

@@ -1,3 +1,2 @@
-npm test
-npm run test:e2e
+npm run test:all
 npx lint-staged
