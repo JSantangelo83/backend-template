@@ -1,0 +1,62 @@
+version: 2.1
+
+executors:
+  node:
+    docker:
+      - image: cimg/node:22.12
+    working_directory: ~/project
+
+  node-postgres:
+    docker:
+      - image: cimg/node:22.12
+      - image: cimg/postgres:17.8
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+    working_directory: ~/project
+
+commands:
+  install:
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+      - run:
+          name: Install dependencies
+          command: npm ci
+          environment:
+            HUSKY: '0'
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+
+jobs:
+  check:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Lint, format and typecheck
+          command: npm run check
+
+  test:
+    executor: node-postgres
+    steps:
+      - install
+      - run:
+          name: Wait for Postgres
+          command: dockerize -wait tcp://localhost:5432 -timeout 1m
+      - run:
+          name: Run all tests with coverage
+          command: npx vitest run --coverage
+      - store_artifacts:
+          path: coverage
+
+workflows:
+  ci:
+    jobs:
+      - check
+      - test
