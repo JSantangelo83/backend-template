@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DB_USER:?Missing DB_USER. Copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Missing DB_PASSWORD. Copy .env.example to .env first}
+      POSTGRES_DB: ${DB_NAME:?Missing DB_NAME. Copy .env.example to .env first}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER}']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  db-data:

@@ -73,14 +73,15 @@ export function e2eTestSetup(options: E2eTestSetupOptions = {}) {
     get: <T>(token: Type<T> | Abstract<T> | string | symbol) =>
       getApp().get<T>(token),
 
-    request: () => {
+    request: ({ prefixed = true }: { prefixed?: boolean } = {}) => {
       const server = supertest(getApp().getHttpServer());
+      const base = prefixed ? prefix : '';
       return {
-        get: (path: string) => server.get(`${prefix}${path}`),
-        post: (path: string) => server.post(`${prefix}${path}`),
-        put: (path: string) => server.put(`${prefix}${path}`),
-        patch: (path: string) => server.patch(`${prefix}${path}`),
-        delete: (path: string) => server.delete(`${prefix}${path}`),
+        get: (path: string) => server.get(`${base}${path}`),
+        post: (path: string) => server.post(`${base}${path}`),
+        put: (path: string) => server.put(`${base}${path}`),
+        patch: (path: string) => server.patch(`${base}${path}`),
+        delete: (path: string) => server.delete(`${base}${path}`),
       };
     },
   };

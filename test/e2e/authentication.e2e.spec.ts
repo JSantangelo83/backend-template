@@ -129,7 +129,7 @@ describe('Authentication (e2e)', () => {
 
   describe('public routes', () => {
     it('serves health without a token', async () => {
-      await t.request().get('/health').expect(200);
+      await t.request({ prefixed: false }).get('/health').expect(200);
     });
   });
 });
