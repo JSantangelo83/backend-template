@@ -14,7 +14,7 @@ const envSchema = z.object({
   ADMIN_NAME: z.string().min(1).default('admin'),
   ADMIN_PASSWORD: z.string().min(1),
   JWT_SECRET: z.string().min(32),
-  APP_NAME: z.string().min(1).default('backend-challenge'),
+  APP_NAME: z.string().min(1).default('backend-template'),
 });
 
 function validateEnv() {

@@ -1,4 +1,4 @@
-# backend-challenge
+# backend-template
 
 A NestJS backend template with authentication, role-based authorization, PostgreSQL, migrations, seeding, OpenAPI docs and a parallel, isolated test setup (unit, integration and e2e). It is the base for the notifications take-home challenge.
 
@@ -64,7 +64,7 @@ All configuration comes from environment variables, validated with Zod when the 
 | Variable          | Default                 | Description                                                                           |
 | ----------------- | ----------------------- | ------------------------------------------------------------------------------------- |
 | `NODE_ENV`        | `dev`                   | `dev`, `test` or `production`                                                         |
-| `APP_NAME`        | `backend-challenge`     | Slug used as token issuer/audience, auth realm and docs title                         |
+| `APP_NAME`        | `backend-template`     | Slug used as token issuer/audience, auth realm and docs title                         |
 | `PORT`            | `3000`                  | HTTP port                                                                             |
 | `API_PREFIX`      | `api`                   | Prefix for every route, without slashes                                               |
 | `DB_HOST`         | required                | PostgreSQL host                                                                       |
@@ -294,7 +294,7 @@ Spec responsibilities follow one rule: **401 cases belong to `authentication.e2e
 3. Update the `DB_NAME` values (and `DB_USER`/`DB_PASSWORD` if they use the old name).
 4. Check for leftovers:
    ```bash
-   grep -ri "backend-challenge" --exclude-dir=node_modules --exclude-dir=dist .
+   grep -ri "backend-template" --exclude-dir=node_modules --exclude-dir=dist .
    ```
 
 ## Known caveats
