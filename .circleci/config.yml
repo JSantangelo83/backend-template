@@ -56,7 +56,7 @@ jobs:
           command: dockerize -wait tcp://localhost:5432 -timeout 1m
       - run:
           name: Run all tests with coverage
-          command: npm run test:cov
+          command: npm run test:all:cov
       - store_artifacts:
           path: coverage
       - coveralls/upload:
