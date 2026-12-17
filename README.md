@@ -304,5 +304,4 @@ Spec responsibilities follow one rule: **401 cases belong to `authentication.e2e
 
 - **`nestjs-zod` and NestJS 12**: `nestjs-zod` doesn't declare NestJS 12 support yet, so `package.json` has an `overrides` entry that lets it install. Remove it once a compatible release exists.
 - **Refresh tokens are stored in memory.** They are lost on restart, and the authentication package refuses to start this way when `NODE_ENV=production`. A database-backed refresh token store is required before deploying.
-- **The app itself isn't containerized yet.** `docker-compose.yml` only runs PostgreSQL.
-- **No CI pipeline yet.** `npm run check` and `npm run test:all` are the commands it should run.
+
