@@ -10,6 +10,7 @@ export default defineConfig({
     maxWorkers: 4,
     coverage: {
       provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.spec.ts',

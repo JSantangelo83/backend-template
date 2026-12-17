@@ -35,6 +35,9 @@ commands:
           paths:
             - ~/.npm
 
+orbs:
+  coveralls: coveralls/coveralls@2.2.5
+
 jobs:
   check:
     executor: node
@@ -53,9 +56,11 @@ jobs:
           command: dockerize -wait tcp://localhost:5432 -timeout 1m
       - run:
           name: Run all tests with coverage
-          command: npm run test:all:cov
+          command: npm run test:cov
       - store_artifacts:
           path: coverage
+      - coveralls/upload:
+          coverage_file: coverage/lcov.info
 
 workflows:
   ci:

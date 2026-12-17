@@ -1,6 +1,9 @@
 # backend-template
 
-A NestJS backend template with authentication, role-based authorization, PostgreSQL, migrations, seeding, OpenAPI docs and a parallel, isolated test setup (unit, integration and e2e). It is the base for the notifications take-home challenge.
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/JSantangelo83/backend-template/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/JSantangelo83/backend-template/tree/main)
+[![Coverage Status](https://coveralls.io/repos/github/JSantangelo83/backend-template/badge.svg?branch=main)](https://coveralls.io/github/JSantangelo83/backend-template?branch=main)
+
+A NestJS backend template with authentication, role-based authorization, PostgreSQL, migrations, seeding, OpenAPI docs and a parallel, isolated test setup (unit, integration and e2e).
 
 ## Contents
 
