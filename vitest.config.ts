@@ -19,6 +19,12 @@ export default defineConfig({
         'src/database/typeorm/migrations/**',
         'src/app/swagger.setup.ts',
       ],
+      thresholds: {
+        lines: 90,
+        statements: 90,
+        functions: 90,
+        branches: 90,
+      },
     },
   },
 });
