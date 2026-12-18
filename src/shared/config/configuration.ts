@@ -17,8 +17,11 @@ const envSchema = z.object({
   APP_NAME: z.string().min(1).default('backend-template'),
 });
 
-function validateEnv() {
-  const result = envSchema.safeParse(process.env);
+export function validateEnv<T extends z.ZodType>(
+  schema: T,
+  env: NodeJS.ProcessEnv = process.env,
+): z.output<T> {
+  const result = schema.safeParse(env);
   if (!result.success) {
     throw new Error(
       `Invalid environment variables:\n${z.prettifyError(result.error)}`,
@@ -28,7 +31,7 @@ function validateEnv() {
 }
 
 export const configuration = () => {
-  const env = validateEnv();
+  const env = validateEnv(envSchema);
 
   return {
     app: {

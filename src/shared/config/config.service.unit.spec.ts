@@ -1,4 +1,3 @@
-// src/shared/config/config.service.spec.ts
 import { Test, TestingModule } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';

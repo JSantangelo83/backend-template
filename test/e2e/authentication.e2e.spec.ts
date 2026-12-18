@@ -35,6 +35,25 @@ describe('Authentication (e2e)', () => {
         .send({ ...newUser, email: 'not-an-email', password: 'short' })
         .expect(400);
     });
+
+    it('rejects a valid token whose user no longer exists', async () => {
+      const email = 'gone@example.com';
+      const { body } = await t
+        .request()
+        .post('/auth/sign-up')
+        .send({ name: 'Gone', email, password: 'supersecret123' })
+        .expect(201);
+
+      const usersRepository = t.get(UsersRepository);
+      const user = await usersRepository.findByEmail(email);
+      await usersRepository.remove(user!.id);
+
+      await t
+        .request()
+        .get(`/users/${user!.id}`)
+        .set({ Authorization: `Bearer ${body.accessToken}` })
+        .expect(401);
+    });
   });
 
   describe('sign-in', () => {

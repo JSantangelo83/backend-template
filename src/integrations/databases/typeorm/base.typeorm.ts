@@ -46,6 +46,6 @@ export abstract class BaseTypeorm<
 
   async remove(id: string) {
     const result = await this.repo.delete(id);
-    return (result.affected ?? 0) > 0;
+    return Boolean(result.affected);
   }
 }
